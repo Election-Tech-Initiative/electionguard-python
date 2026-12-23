@@ -1,18 +1,26 @@
-from typing import Any
+from threading import RLock
+from typing import Any, ClassVar, Self
 
 
 class Singleton:
     """A Singleton Class"""
 
-    __instance = None
+    _instances: ClassVar[dict[type, "Singleton"]] = {}
+    _lock: ClassVar[Any] = RLock()
 
-    @staticmethod
-    def get_instance() -> Any:
+    @classmethod
+    def get_instance(cls) -> Self:
         """Get a static instance of the derived class."""
-        if Singleton.__instance is None:
-            Singleton()
-        return Singleton.__instance
+        instance = Singleton._instances.get(cls)
+        if instance is None:
+            with Singleton._lock:
+                instance = Singleton._instances.get(cls)
+                if instance is None:
+                    created = cls()
+                    instance = Singleton._instances.setdefault(cls, created)
+        assert isinstance(instance, cls)
+        return instance
 
     def __init__(self) -> None:
-        if Singleton.__instance is None:
-            Singleton.__instance = self  # pylint: disable=unused-private-member
+        """Share this instance. Subclasses call this once they are ready for use."""
+        Singleton._instances.setdefault(type(self), self)
